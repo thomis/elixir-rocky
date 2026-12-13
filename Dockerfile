@@ -43,11 +43,16 @@ RUN ARCH=$(uname -m) && \
         echo "Unsupported architecture: $ARCH" && exit 1; \
     fi && \
     REPO="asdf-vm/asdf" && \
-    VERSION=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | jq -r '.tag_name') && \
-    curl -LO "https://github.com/$REPO/releases/download/$VERSION/asdf-$VERSION-$ARCH.tar.gz" && \
-    curl -LO "https://github.com/$REPO/releases/download/$VERSION/asdf-$VERSION-$ARCH.tar.gz.md5" && \
-    printf "%s  %s\n" "$(cat asdf-$VERSION-$ARCH.tar.gz.md5)" "asdf-$VERSION-$ARCH.tar.gz" > asdf-$VERSION-$ARCH.tar.gz.md5 \
-  md5sum -c "asdf-$VERSION-$ARCH.tar.gz.md5" && \
+    # Resolve the latest tag via the releases redirect (no API call, so no API rate limit)
+    VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" | sed 's#.*/tag/##') && \
+    if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then \
+        echo "Could not determine latest asdf version" && exit 1; \
+    fi && \
+    echo "Installing asdf $VERSION ($ARCH)" && \
+    curl -fsSLO --retry 3 "https://github.com/$REPO/releases/download/$VERSION/asdf-$VERSION-$ARCH.tar.gz" && \
+    curl -fsSLO --retry 3 "https://github.com/$REPO/releases/download/$VERSION/asdf-$VERSION-$ARCH.tar.gz.md5" && \
+    printf "%s  %s\n" "$(cat asdf-$VERSION-$ARCH.tar.gz.md5)" "asdf-$VERSION-$ARCH.tar.gz" > asdf-$VERSION-$ARCH.tar.gz.md5 && \
+    md5sum -c "asdf-$VERSION-$ARCH.tar.gz.md5" && \
     rm "asdf-$VERSION-$ARCH.tar.gz.md5" && \
     tar -xzvf "asdf-$VERSION-$ARCH.tar.gz" && \
     mv asdf /usr/local/bin && \
