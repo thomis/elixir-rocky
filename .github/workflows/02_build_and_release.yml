@@ -22,7 +22,9 @@ on:
 
 jobs:
   build:
-    runs-on: self-hosted
+    # GitHub-hosted arm64 runner (free for public repositories); the servers
+    # are arm64, and no self-hosted runner has to run on a production server
+    runs-on: ubuntu-24.04-arm
 
     steps:
       - name: Checkout
