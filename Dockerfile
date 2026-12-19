@@ -66,12 +66,17 @@ RUN asdf plugin add elixir
 RUN asdf plugin add bun
 
 RUN asdf install erlang latest
-# Get the installed Erlang OTP version and install matching Elixir
+# Get the installed Erlang OTP version and install matching Elixir.
+# Prefer the latest stable Elixir; fall back to a release candidate only
+# when no stable Elixir exists yet for this OTP major.
 RUN source ~/.bashrc && \
     ERLANG_VERSION=$(asdf list erlang | tail -1 | xargs) && \
     ERLANG_MAJOR=$(echo $ERLANG_VERSION | cut -d. -f1) && \
     echo "Erlang installed: ${ERLANG_VERSION} (OTP ${ERLANG_MAJOR})" && \
-    ELIXIR_VERSION=$(asdf list all elixir | grep -E "^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?-otp-${ERLANG_MAJOR}$" | tail -1) && \
+    ELIXIR_VERSION=$(asdf list all elixir | grep -E "^[0-9]+\.[0-9]+\.[0-9]+-otp-${ERLANG_MAJOR}$" | tail -1) && \
+    if [ -z "${ELIXIR_VERSION}" ]; then \
+      ELIXIR_VERSION=$(asdf list all elixir | grep -E "^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+-otp-${ERLANG_MAJOR}$" | tail -1); \
+    fi && \
     echo "Installing Elixir ${ELIXIR_VERSION} for OTP ${ERLANG_MAJOR}" && \
     asdf install elixir ${ELIXIR_VERSION}
 RUN asdf install bun latest
